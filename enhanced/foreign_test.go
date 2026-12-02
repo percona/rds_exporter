@@ -381,7 +381,8 @@ func TestForeignEvents(t *testing.T) {
 		instances := []sessions.Instance{testInstance(blueGreenPrimaryInstance, oldResourceID)}
 		cfg := aws.NewConfig()
 		cfg.Region = testRegion
-		scraper := newScraper(testSession, *cfg, instances, promlog.New(&promlog.Config{}))
+		recorder := &fakeStateRecorder{session: "", states: nil, calls: 0}
+		scraper := newScraper(testSession, *cfg, instances, recorder, promlog.New(&promlog.Config{}))
 		scraper.svc = renamedBoxClient()
 		scraper.stateResolver = &fakeStateResolver{states: nil, err: nil, calls: 0}
 
