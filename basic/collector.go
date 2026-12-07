@@ -76,7 +76,9 @@ func (e *Collector) collect(ch chan<- prometheus.Metric) {
 			defer wg.Done()
 
 			if e.cloudwatchDelay != defaultDelay {
-				level.Warn(e.l).Log("msg", fmt.Sprintf("Using custom CloudWatch delay %s for %s. Setting a very small delay may result in missing or incomplete metrics, as CloudWatch may not have published the latest datapoints yet.", e.cloudwatchDelay, instance))
+				_ = level.Warn(e.l).Log("msg", fmt.Sprintf("Using custom CloudWatch delay %s for %s. Setting a very small delay "+
+					"may result in missing or incomplete metrics, as CloudWatch may not have published the latest datapoints yet.",
+					e.cloudwatchDelay, instance))
 			}
 
 			s := NewScraper(&instance, e, ch, e.cloudwatchDelay)

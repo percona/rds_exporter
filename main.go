@@ -29,7 +29,6 @@ var (
 	enhancedMetricsPathF = kingpin.Flag("web.enhanced-telemetry-path", "Path under which to expose exporter's enhanced metrics.").Default("/enhanced").String()
 	configFileF          = kingpin.Flag("config.file", "Path to configuration file.").Default("config.yml").String()
 	logTraceF            = kingpin.Flag("log.trace", "Enable verbose tracing of AWS requests (will log credentials).").Default("false").Bool()
-	cloudwatchDelayF     = kingpin.Flag("cloudwatch-delay", "Delay (in seconds) for CloudWatch metrics scraping. Default is 600.").Default("600").Int()
 	logger               = log.NewNopLogger()
 )
 
@@ -38,6 +37,8 @@ func main() {
 	promlogConfig := &promlog.Config{}
 	flag.AddFlags(kingpin.CommandLine, promlogConfig)
 	kingpin.Version(version.Print("rds_exporter"))
+
+	cloudwatchDelaySeconds := kingpin.Flag("cloudwatch-delay", "Delay (in seconds) for CloudWatch metrics scraping. Default is 600.").Default("600").Int() //nolint:lll
 	kingpin.Parse()
 	logger = promlog.New(promlogConfig)
 	level.Info(logger).Log("msg", fmt.Sprintf("Starting RDS exporter %s", version.Info()))
@@ -56,7 +57,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	cloudwatchDelay := time.Duration(*cloudwatchDelayF) * time.Second
+	cloudwatchDelay := time.Duration(*cloudwatchDelaySeconds) * time.Second
 
 	// basic metrics + client metrics + exporter own metrics (ProcessCollector and GoCollector)
 	{
