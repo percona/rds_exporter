@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/go-kit/log"
 	"github.com/go-kit/log/level"
@@ -36,6 +37,8 @@ func main() {
 	promlogConfig := &promlog.Config{}
 	flag.AddFlags(kingpin.CommandLine, promlogConfig)
 	kingpin.Version(version.Print("rds_exporter"))
+
+	cloudwatchDelaySeconds := kingpin.Flag("cloudwatch-delay", "Delay (in seconds) for CloudWatch metrics scraping. Default is 600.").Default("600").Int() //nolint:lll
 	kingpin.Parse()
 	logger = promlog.New(promlogConfig)
 	level.Info(logger).Log("msg", fmt.Sprintf("Starting RDS exporter %s", version.Info()))
@@ -54,9 +57,11 @@ func main() {
 		os.Exit(1)
 	}
 
+	cloudwatchDelay := time.Duration(*cloudwatchDelaySeconds) * time.Second
+
 	// basic metrics + client metrics + exporter own metrics (ProcessCollector and GoCollector)
 	{
-		prometheus.MustRegister(basic.New(cfg, sess, logger))
+		prometheus.MustRegister(basic.New(cfg, sess, logger, cloudwatchDelay))
 		prometheus.MustRegister(client)
 		http.Handle(*basicMetricsPathF, promhttp.HandlerFor(prometheus.DefaultGatherer, promhttp.HandlerOpts{
 			//ErrorLog:      log.NewErrorLogger(), TODO TS

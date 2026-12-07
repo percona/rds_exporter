@@ -16,22 +16,26 @@ import (
 
 var (
 	Period = 60 * time.Second
-	Delay  = 600 * time.Second
 	Range  = 600 * time.Second
 )
+
+// defaultDelay is how far behind now a scrape ends, as CloudWatch publishes datapoints late.
+const defaultDelay = 600 * time.Second
 
 type Scraper struct {
 	// params
 	instance  *config.Instance
 	collector *Collector
 	ch        chan<- prometheus.Metric
+	delay     time.Duration
 
 	// internal
 	svc         *cloudwatch.Client
 	constLabels prometheus.Labels
 }
 
-func NewScraper(instance *config.Instance, collector *Collector, ch chan<- prometheus.Metric) *Scraper {
+// NewScraper returns a Scraper of the instance whose queries end delay before now, or nil if the instance has no session.
+func NewScraper(instance *config.Instance, collector *Collector, metricsCh chan<- prometheus.Metric, delay time.Duration) *Scraper {
 	cfg, _ := collector.sessions.GetConfig(instance.Region, instance.Instance)
 	if cfg == nil {
 		return nil
@@ -54,7 +58,8 @@ func NewScraper(instance *config.Instance, collector *Collector, ch chan<- prome
 		// params
 		instance:  instance,
 		collector: collector,
-		ch:        ch,
+		ch:        metricsCh,
+		delay:     delay,
 
 		// internal
 		svc:         svc,
@@ -93,7 +98,7 @@ func (s *Scraper) Scrape() {
 
 func (s *Scraper) scrapeMetric(metric Metric) error {
 	now := time.Now()
-	end := now.Add(-Delay)
+	end := now.Add(-s.delay)
 
 	params := &cloudwatch.GetMetricStatisticsInput{
 		EndTime:    aws.Time(end),
